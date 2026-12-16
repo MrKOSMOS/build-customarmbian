@@ -1,0 +1,24 @@
+
+name: Armbian Test Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Build Armbian
+        uses: armbian/build@main
+        with:
+          armbian_token: ${{ secrets.GITHUB_TOKEN }}
+          armbian_board: "orangepi5"
+          armbian_release: "trixie"
+          armbian_target: "build"
+          armbian_ui: "server"
+          armbian_kernel_branch: "current"
+          armbian_runner_clean: "yes"
