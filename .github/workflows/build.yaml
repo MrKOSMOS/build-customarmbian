@@ -1,11 +1,11 @@
 
-name: Armbian Test Build
+name: H96 Max Debian Build
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -16,9 +16,9 @@ jobs:
         uses: armbian/build@main
         with:
           armbian_token: ${{ secrets.GITHUB_TOKEN }}
-          armbian_board: "orangepi5"
-          armbian_release: "trixie"
-          armbian_target: "build"
-          armbian_ui: "server"
-          armbian_kernel_branch: "current"
+          armbian_board: rk3318-box
+          armbian_release: trixie
+          armbian_target: build
+          armbian_ui: xfce
+          armbian_kernel_branch: current
           armbian_runner_clean: "yes"
