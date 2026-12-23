@@ -16,6 +16,7 @@ jobs:
         uses: armbian/build@main
         with:
           armbian_token: ${{ secrets.GITHUB_TOKEN }}
+          armbian_branch: 3f1bc7bfd8f8e91074e8eca76cdba9690b7ce364
           armbian_board: rk3318-box
           armbian_release: trixie
           armbian_target: build
