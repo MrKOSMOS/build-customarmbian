@@ -1,0 +1,73 @@
+name: Test Rockchip DW watchdog patches
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/test-dw-wdt-patches.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  patch-series:
+    name: Linux ${{ matrix.kernel }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: ['6.18.68', '6.18.69', '6.18.70', '6.18.71']
+
+    steps:
+      - name: Apply the DW watchdog patch series
+        env:
+          KERNEL_VERSION: ${{ matrix.kernel }}
+        run: |
+          set -euo pipefail
+
+          PATCH_BASE='https://raw.githubusercontent.com/armbian/build/3342199060c4d79079e2bca39b31ef089697429a/patch/kernel/archive/rockchip64-6.18'
+          KERNEL_BASE="https://raw.githubusercontent.com/gregkh/linux/v${KERNEL_VERSION}"
+          WORKDIR="$(mktemp -d)"
+          trap 'rm -rf "$WORKDIR"' EXIT
+
+          mkdir -p "$WORKDIR/tree/drivers/watchdog" "$WORKDIR/patches"
+
+          curl --fail --location --silent --show-error \
+            "$KERNEL_BASE/drivers/watchdog/dw_wdt.c" \
+            --output "$WORKDIR/tree/drivers/watchdog/dw_wdt.c"
+
+          patches=(
+            general-dw-wdt-1-deassert-reset-before-register-access.patch
+            general-dw-wdt-2-check-reset-deassert-error.patch
+            general-dw-wdt-3-use-devm-reset-control-deasserted.patch
+            general-dw-wdt-4-hold-reset-across-suspend.patch
+            general-dw-wdt-5-clean-up-resume-error-paths.patch
+            general-dw-wdt-6-keep-reset-deasserted-on-failed-resume.patch
+            general-dw-wdt-7-fail-suspend-if-reset-assert-fails.patch
+          )
+
+          for patch_name in "${patches[@]}"; do
+            curl --fail --location --silent --show-error \
+              "$PATCH_BASE/$patch_name" \
+              --output "$WORKDIR/patches/$patch_name"
+          done
+
+          cd "$WORKDIR/tree"
+
+          for patch_name in "${patches[@]}"; do
+            echo "::group::Applying ${patch_name}"
+
+            if patch --batch --forward -p1 < "$WORKDIR/patches/$patch_name"; then
+              echo "PASS: ${KERNEL_VERSION} + ${patch_name}"
+              echo "- PASS — \`${KERNEL_VERSION}\` / \`${patch_name}\`" \
+                >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "FAIL: ${KERNEL_VERSION} + ${patch_name}"
+              echo "- FAIL — \`${KERNEL_VERSION}\` first failing patch: \`${patch_name}\`" \
+                >> "$GITHUB_STEP_SUMMARY"
+              echo "::endgroup::"
+              exit 1
+            fi
+
+            echo "::endgroup::"
+          done
